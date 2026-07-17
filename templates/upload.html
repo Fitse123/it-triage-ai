@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Upload Tickets - IT Triage AI</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+    <style>
+        body {
+            background: #0f172a;
+            color: #e2e8f0;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .navbar {
+            background: #1e293b !important;
+            border-bottom: 1px solid #334155;
+        }
+        .navbar-brand {
+            font-weight: 700;
+            color: #fff !important;
+        }
+        .navbar-brand i {
+            color: #4f46e5;
+            margin-right: 10px;
+        }
+        .container-custom {
+            max-width: 800px;
+            margin: 50px auto;
+            padding: 0 20px;
+        }
+        .card {
+            background: #1e293b;
+            border: 1px solid #334155;
+            border-radius: 15px;
+            padding: 30px;
+            margin-bottom: 30px;
+        }
+        .card h4 {
+            color: #fff;
+            margin-bottom: 20px;
+        }
+        .form-control, .form-control:focus {
+            background: #0f172a;
+            border: 1px solid #334155;
+            color: #e2e8f0;
+            box-shadow: none;
+        }
+        .form-control::placeholder {
+            color: #64748b;
+        }
+        .btn-primary-custom {
+            background: #4f46e5;
+            color: #fff;
+            border: none;
+            padding: 12px 30px;
+            border-radius: 50px;
+            font-weight: 600;
+            transition: all 0.3s;
+        }
+        .btn-primary-custom:hover {
+            background: #4338ca;
+            transform: translateY(-2px);
+            color: #fff;
+        }
+        .btn-outline-custom {
+            background: transparent;
+            color: #94a3b8;
+            border: 1px solid #334155;
+            padding: 10px 25px;
+            border-radius: 50px;
+            transition: all 0.3s;
+        }
+        .btn-outline-custom:hover {
+            border-color: #4f46e5;
+            color: #fff;
+        }
+        .result-card {
+            background: #0f172a;
+            border-radius: 10px;
+            padding: 15px;
+            margin-top: 10px;
+            border-left: 4px solid #4f46e5;
+        }
+        .priority-badge {
+            padding: 4px 12px;
+            border-radius: 50px;
+            font-size: 0.8rem;
+            font-weight: 600;
+        }
+        .priority-badge.high { background: #ef4444; color: #fff; }
+        .priority-badge.medium { background: #f59e0b; color: #fff; }
+        .priority-badge.low { background: #10b981; color: #fff; }
+        .drop-zone {
+            border: 2px dashed #334155;
+            border-radius: 15px;
+            padding: 40px;
+            text-align: center;
+            transition: all 0.3s;
+            cursor: pointer;
+        }
+        .drop-zone:hover {
+            border-color: #4f46e5;
+            background: #0f172a;
+        }
+        .drop-zone i {
+            font-size: 3rem;
+            color: #4f46e5;
+            margin-bottom: 15px;
+        }
+        .spinner {
+            display: none;
+            text-align: center;
+            padding: 20px;
+        }
+        .spinner .spinner-border {
+            width: 3rem;
+            height: 3rem;
+        }
+    </style>
+</head>
+<body>
+    <nav class="navbar navbar-expand-lg">
+        <div class="container">
+            <a class="navbar-brand" href="/">
+                <i class="fas fa-robot"></i>IT Triage AI
+            </a>
+            <div class="ms-auto">
+                <a href="/" class="btn btn-outline-custom btn-sm">
+                    <i class="fas fa-home"></i> Home
+                </a>
+                <a href="/results" class="btn btn-outline-custom btn-sm ms-2">
+                    <i class="fas fa-chart-bar"></i> Results
+                </a>
+            </div>
+        </div>
+    </nav>
+
+    <div class="container-custom">
+        <h2 class="mb-4"><i class="fas fa-upload me-2" style="color: #4f46e5;"></i>Ticket Upload & Prediction</h2>
+
+        <!-- Tab Navigation -->
+        <ul class="nav nav-tabs mb-4" style="border-color: #334155;">
+            <li class="nav-item">
+                <a class="nav-link active" data-bs-toggle="tab" href="#single" style="color: #94a3b8;">
+                    <i class="fas fa-pencil-alt me-1"></i> Single Ticket
+                </a>
+            </li>
+            <li class="nav-item">
+                <a class="nav-link" data-bs-toggle="tab" href="#bulk" style="color: #94a3b8;">
+                    <i class="fas fa-file-csv me-1"></i> Bulk Upload
+                </a>
+            </li>
+        </ul>
+
+        <div class="tab-content">
+            <!-- Single Ticket Tab -->
+            <div class="tab-pane fade show active" id="single">
+                <div class="card">
+                    <h4><i class="fas fa-ticket-alt me-2" style="color: #4f46e5;"></i>Predict Single Ticket</h4>
+                    <p class="text-muted">Enter a ticket description and let the AI predict its priority.</p>
+                    
+                    <div class="mb-3">
+                        <label class="form-label">Ticket Description</label>
+                        <textarea class="form-control" id="ticketDescription" rows="3" 
+                                  placeholder="e.g., Server is down, nobody can access files"></textarea>
+                    </div>
+                    
+                    <button class="btn btn-primary-custom" onclick="predictSingle()">
+                        <i class="fas fa-magic me-2"></i> Predict Priority
+                    </button>
+                    
+                    <div class="spinner" id="singleSpinner">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Analyzing ticket...</p>
+                    </div>
+                    
+                    <div id="singleResult"></div>
+                </div>
+            </div>
+
+            <!-- Bulk Upload Tab -->
+            <div class="tab-pane fade" id="bulk">
+                <div class="card">
+                    <h4><i class="fas fa-file-csv me-2" style="color: #4f46e5;"></i>Bulk CSV Upload</h4>
+                    <p class="text-muted">Upload a CSV file with IT tickets. Must contain an <code>Issue_Description</code> column.</p>
+                    
+                    <div class="drop-zone" id="dropZone" onclick="document.getElementById('fileInput').click()">
+                        <i class="fas fa-cloud-upload-alt"></i>
+                        <h5>Drop your CSV file here</h5>
+                        <p class="text-muted">or click to browse</p>
+                        <input type="file" id="fileInput" accept=".csv" style="display:none;" onchange="handleFile(this.files[0])">
+                    </div>
+                    
+                    <div id="fileInfo" style="display:none;" class="mt-3">
+                        <div class="alert alert-info">
+                            <i class="fas fa-file me-2"></i> <span id="fileName"></span>
+                            <button class="btn btn-sm btn-primary-custom ms-3" onclick="uploadCSV()">
+                                <i class="fas fa-upload me-1"></i> Process File
+                            </button>
+                            <button class="btn btn-sm btn-outline-custom ms-2" onclick="clearFile()">
+                                <i class="fas fa-times"></i>
+                            </button>
+                        </div>
+                    </div>
+                    
+                    <div class="spinner" id="bulkSpinner">
+                        <div class="spinner-border text-primary" role="status">
+                            <span class="visually-hidden">Loading...</span>
+                        </div>
+                        <p class="mt-2 text-muted">Processing tickets...</p>
+                    </div>
+                    
+                    <div id="bulkResult"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Recent Predictions -->
+        <div class="card mt-4">
+            <h4><i class="fas fa-history me-2" style="color: #4f46e5;"></i>Recent Predictions</h4>
+            <div id="recentPredictions">
+                <p class="text-muted">No predictions yet. Try predicting a ticket above!</p>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let recentPredictions = [];
+        
+        async function predictSingle() {
+            const description = document.getElementById('ticketDescription').value.trim();
+            if (!description) {
+                alert('Please enter a ticket description.');
+                return;
+            }
+            
+            const spinner = document.getElementById('singleSpinner');
+            const resultDiv = document.getElementById('singleResult');
+            
+            spinner.style.display = 'block';
+            resultDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/predict', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ description: description })
+                });
+                
+                const data = await response.json();
+                spinner.style.display = 'none';
+                
+                if (data.success) {
+                    const priority = data.priority.toLowerCase();
+                    const confidence = data.confidence;
+                    const icon = priority === 'high' ? 'fa-exclamation-triangle' :
+                                priority === 'medium' ? 'fa-clock' : 'fa-check-circle';
+                    
+                    resultDiv.innerHTML = `
+                        <div class="result-card">
+                            <div class="d-flex justify-content-between align-items-center">
+                                <div>
+                                    <strong>Predicted Priority:</strong>
+                                    <span class="priority-badge ${priority}">${data.priority}</span>
+                                    <span class="ms-3 text-muted">Confidence: ${confidence}%</span>
+                                </div>
+                                <i class="fas ${icon}" style="font-size: 1.5rem; color: ${priority === 'high' ? '#ef4444' : priority === 'medium' ? '#f59e0b' : '#10b981'};"></i>
+                            </div>
+                            <small class="text-muted">${data.description}</small>
+                        </div>
+                    `;
+                    
+                    // Add to recent predictions
+                    recentPredictions.unshift(data);
+                    updateRecentPredictions();
+                    
+                    document.getElementById('ticketDescription').value = '';
+                } else {
+                    resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${data.error}</div>`;
+                }
+            } catch (error) {
+                spinner.style.display = 'none';
+                resultDiv.innerHTML = `<div class="alert alert-danger">Network error: ${error.message}</div>`;
+            }
+        }
+
+        function handleFile(file) {
+            if (file) {
+                document.getElementById('fileName').textContent = `${file.name} (${(file.size / 1024).toFixed(1)} KB)`;
+                document.getElementById('fileInfo').style.display = 'block';
+                document.getElementById('dropZone').style.borderColor = '#4f46e5';
+            }
+        }
+
+        function clearFile() {
+            document.getElementById('fileInput').value = '';
+            document.getElementById('fileInfo').style.display = 'none';
+            document.getElementById('dropZone').style.borderColor = '#334155';
+            document.getElementById('bulkResult').innerHTML = '';
+        }
+
+        async function uploadCSV() {
+            const fileInput = document.getElementById('fileInput');
+            if (!fileInput.files.length) {
+                alert('Please select a CSV file first.');
+                return;
+            }
+            
+            const file = fileInput.files[0];
+            const formData = new FormData();
+            formData.append('file', file);
+            
+            const spinner = document.getElementById('bulkSpinner');
+            const resultDiv = document.getElementById('bulkResult');
+            
+            spinner.style.display = 'block';
+            resultDiv.innerHTML = '';
+            
+            try {
+                const response = await fetch('/api/upload-csv', {
+                    method: 'POST',
+                    body: formData
+                });
+                
+                spinner.style.display = 'none';
+                
+                if (response.ok) {
+                    // Download the file
+                    const blob = await response.blob();
+                    const url = window.URL.createObjectURL(blob);
+                    const a = document.createElement('a');
+                    a.href = url;
+                    a.download = response.headers.get('content-disposition').split('filename=')[1].replace(/"/g, '');
+                    document.body.appendChild(a);
+                    a.click();
+                    window.URL.revokeObjectURL(url);
+                    
+                    resultDiv.innerHTML = `
+                        <div class="alert alert-success">
+                            <i class="fas fa-check-circle me-2"></i>
+                            File processed successfully! Your predictions are downloading.
+                        </div>
+                    `;
+                    
+                    clearFile();
+                } else {
+                    const error = await response.json();
+                    resultDiv.innerHTML = `<div class="alert alert-danger">Error: ${error.error}</div>`;
+                }
+            } catch (error) {
+                spinner.style.display = 'none';
+                resultDiv.innerHTML = `<div class="alert alert-danger">Network error: ${error.message}</div>`;
+            }
+        }
+
+        function updateRecentPredictions() {
+            const container = document.getElementById('recentPredictions');
+            if (recentPredictions.length === 0) {
+                container.innerHTML = '<p class="text-muted">No predictions yet. Try predicting a ticket above!</p>';
+                return;
+            }
+            
+            container.innerHTML = recentPredictions.slice(0, 5).map(p => `
+                <div class="result-card">
+                    <div class="d-flex justify-content-between align-items-center">
+                        <div>
+                            <span class="priority-badge ${p.priority.toLowerCase()}">${p.priority}</span>
+                            <span class="ms-2 text-muted">${p.confidence}% confidence</span>
+                        </div>
+                        <small class="text-muted">${new Date().toLocaleTimeString()}</small>
+                    </div>
+                    <small>${p.description}</small>
+                </div>
+            `).join('');
+        }
+
+        // Enter key support
+        document.getElementById('ticketDescription').addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                predictSingle();
+            }
+        });
+    </script>
+</body>
+</html>
